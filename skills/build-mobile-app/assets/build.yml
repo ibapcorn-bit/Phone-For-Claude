@@ -1,0 +1,61 @@
+name: Build app
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  APP_TITLE: My App
+  APP_ORG: com.example
+  TAG: build-${{ github.run_number }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate Android project
+        run: flutter create --platforms=android --org "$APP_ORG" .
+      - name: Set app name and internet permission
+        run: |
+          manifest=android/app/src/main/AndroidManifest.xml
+          sed -i "s/android:label=\"[^\"]*\"/android:label=\"$APP_TITLE\"/" "$manifest"
+          grep -q 'android.permission.INTERNET' "$manifest" || \
+            sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$manifest"
+      - name: Build APK
+        run: flutter build apk --release
+      - name: Publish APK
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk app.apk
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$APP_TITLE $TAG" --notes "Automatic build" || true
+          gh release upload "$TAG" app.apk --clobber
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate iOS project
+        run: flutter create --platforms=ios --org "$APP_ORG" .
+      - name: Set app name
+        run: /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $APP_TITLE" ios/Runner/Info.plist
+      - name: Build unsigned IPA
+        run: |
+          flutter build ios --release --no-codesign
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry app-unsigned.ipa Payload
+      - name: Publish IPA
+        run: |
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$APP_TITLE $TAG" --notes "Automatic build" || true
+          gh release upload "$TAG" app-unsigned.ipa --clobber

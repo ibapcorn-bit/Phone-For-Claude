@@ -1,0 +1,7 @@
+{
+  "name": "phone-for-claude",
+  "version": "0.1.0",
+  "description": "Lets Claude create phone apps: an Android APK and an unsigned iOS IPA, built with Flutter and GitHub Actions.",
+  "author": { "name": "ibapcorn-bit" },
+  "repository": "https://github.com/ibapcorn-bit/Phone-For-Claude"
+}

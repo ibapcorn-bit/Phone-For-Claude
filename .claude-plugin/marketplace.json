@@ -1,0 +1,12 @@
+{
+  "name": "phone-for-claude",
+  "description": "Plugin that lets Claude create Android and iPhone apps.",
+  "owner": { "name": "ibapcorn-bit" },
+  "plugins": [
+    {
+      "name": "phone-for-claude",
+      "source": "./",
+      "description": "Lets Claude create an Android APK and an unsigned iOS IPA."
+    }
+  ]
+}
